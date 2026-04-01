@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NutriScan">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B5E44">
+<meta name="description" content="Know your water. Feed your family better. The world's first environmental-dietary risk device.">
+<title>NutriScan</title>
+
+<!-- PWA Manifest inline -->
+<link rel="manifest" href='data:application/manifest+json,{"name":"NutriScan","short_name":"NutriScan","description":"Know your water. Feed your family better.","start_url":"./","display":"standalone","orientation":"portrait","background_color":"#ffffff","theme_color":"#0B5E44","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 512 512%27%3E%3Crect width=%27512%27 height=%27512%27 rx=%27115%27 fill=%27%230B5E44%27/%3E%3Ctext x=%27256%27 y=%27340%27 text-anchor=%27middle%27 font-family=%27system-ui%27 font-size=%27280%27 font-weight=%27700%27 fill=%27white%27%3EN%3C/text%3E%3C/svg%3E","sizes":"512x512","type":"image/svg+xml","purpose":"any maskable"}]}'>
+
+<!-- Apple touch icon -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115' fill='%230B5E44'/%3E%3Ctext x='256' y='340' text-anchor='middle' font-family='system-ui' font-size='280' font-weight='700' fill='white'%3EN%3C/text%3E%3C/svg%3E">
+
+<style>
+/* ── RESET & BASE ── */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+html{height:100%;overscroll-behavior:none}
+body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif;background:#0B5E44;overflow:hidden}
+
+/* ── DESIGN TOKENS ── */
+:root{
+  --green:#0B5E44;
+  --green-mid:#1A8A62;
+  --green-light:#E6F5EE;
+  --green-pale:#F2FAF6;
+  --safe-text:#1E6B35;
+  --safe-bg:#E8F5EC;
+  --safe-border:#A8D5B5;
+  --warn-text:#7A4400;
+  --warn-bg:#FEF3E2;
+  --warn-border:#F5C060;
+  --danger-text:#8B1A1A;
+  --danger-bg:#FEF0F0;
+  --danger-border:#F5A0A0;
+  --text:#0F172A;
+  --text2:#475569;
+  --text3:#94A3B8;
+  --bg:#FFFFFF;
+  --bg2:#F8FAFC;
+  --bg3:#F1F5F9;
+  --border:#E2E8F0;
+  --border2:#CBD5E1;
+  --r:14px;--rl:20px;--rxl:28px;
+  --sh:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);
+  --safe-top:env(safe-area-inset-top,44px);
+  --safe-bottom:env(safe-area-inset-bottom,20px);
+}
+
+/* ── APP SHELL ── */
+#shell{
+  position:fixed;inset:0;
+  display:flex;flex-direction:column;
+  background:var(--bg);
+  max-width:430px;margin:0 auto;
+  overflow:hidden;
+}
+
+/* ── STATUS BAR ── */
+#status-bar{
+  height:calc(var(--safe-top) + 8px);
+  background:var(--green);
+  display:flex;align-items:flex-end;
+  padding:0 20px 8px;
+  justify-content:space-between;
+  flex-shrink:0;
+}
+.sb-time{color:#fff;font-size:15px;font-weight:600;letter-spacing:.2px}
+.sb-icons{display:flex;align-items:center;gap:6px}
+
+/* ── SCREEN SYSTEM ── */
+#screen-wrap{flex:1;overflow:hidden;position:relative}
+.screen{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  background:var(--bg);
+  transform:translateX(100%);
+  transition:transform .32s cubic-bezier(.4,0,.2,1);
+  will-change:transform;
+}
+.screen.active{transform:translateX(0)}
+.screen.exit{transform:translateX(-30%)}
+.screen-inner{
+  flex:1;display:flex;flex-direction:column;
+  padding:24px 20px calc(var(--safe-bottom) + 24px);
+  min-height:100%;
+}
+
+/* ── PROGRESS DOTS ── */
+.prog{display:flex;gap:5px;margin-bottom:28px}
+.pd{height:3px;flex:1;background:var(--border);border-radius:4px;transition:background .3s}
+.pd.on{background:var(--green-mid)}
+
+/* ── TYPOGRAPHY ── */
+.h1{font-size:26px;font-weight:700;color:var(--text);letter-spacing:-.5px;line-height:1.25;margin-bottom:6px}
+.h2{font-size:20px;font-weight:700;color:var(--text);letter-spacing:-.3px;line-height:1.3;margin-bottom:6px}
+.sub{font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:22px}
+.label{font-size:12px;font-weight:600;color:var(--text3);letter-spacing:.6px;text-transform:uppercase;margin-bottom:8px}
+
+/* ── BUTTONS ── */
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  border:none;border-radius:var(--rl);
+  padding:17px 20px;font-size:16px;font-weight:600;
+  cursor:pointer;font-family:inherit;width:100%;
+  letter-spacing:-.1px;transition:all .15s;
+  -webkit-appearance:none;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--green);color:#fff;box-shadow:0 2px 8px rgba(11,94,68,.3)}
+.btn-primary:active{background:#0A5240}
+.btn-ghost{background:var(--bg2);color:var(--text);border:1px solid var(--border2)}
+.btn-ghost:active{background:var(--bg3)}
+.btn-wrap{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+
+/* ── LOGO ── */
+.logo-lockup{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.logo-icon{
+  width:46px;height:46px;border-radius:14px;
+  background:var(--green);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(11,94,68,.25);
+}
+.logo-name{font-size:24px;font-weight:800;color:var(--green);letter-spacing:-.5px}
+.tagline{font-size:12px;color:var(--text3);margin-bottom:24px;font-weight:500}
+.demo-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--warn-bg);color:var(--warn-text);
+  font-size:10px;font-weight:700;letter-spacing:.5px;
+  padding:5px 12px;border-radius:20px;margin-bottom:18px;
+  border:1px solid var(--warn-border);text-transform:uppercase;
+}
+
+/* ── LANGUAGE ── */
+.lang-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 24px}
+.lang-btn{
+  padding:14px 8px;border:1px solid var(--border2);border-radius:var(--r);
+  font-size:14px;cursor:pointer;background:var(--bg);color:var(--text);
+  font-family:inherit;text-align:center;font-weight:500;transition:all .15s;
+}
+.lang-btn.sel{border-color:var(--green-mid);background:var(--green-light);color:var(--green);font-weight:700;border-width:1.5px}
+
+/* ── HERO CARD ── */
+.hero-card{
+  background:var(--green-light);border-radius:var(--rxl);
+  padding:26px 22px;margin-bottom:22px;
+  border:1px solid #B2D9C8;text-align:center;
+}
+.hero-icon-wrap{
+  width:68px;height:68px;border-radius:20px;
+  background:var(--green);margin:0 auto 14px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(11,94,68,.25);
+}
+.hero-title{font-size:16px;font-weight:700;color:var(--green);line-height:1.5;letter-spacing:-.2px}
+.hero-inst{font-size:12px;color:var(--green);margin-top:8px;opacity:.75;line-height:1.5}
+
+/* ── HOW STEPS ── */
+.how-step{
+  display:flex;align-items:flex-start;gap:14px;
+  padding:16px;margin-bottom:12px;
+  background:var(--bg2);border-radius:var(--rl);
+  border:1px solid var(--border);
+}
+.step-num{
+  width:36px;height:36px;flex-shrink:0;
+  border-radius:50%;background:var(--green);
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:700;
+}
+.step-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:3px}
+.step-desc{font-size:13px;color:var(--text2);line-height:1.55}
+
+/* ── BLE CONNECT ── */
+.ble-wrap{display:flex;flex-direction:column;align-items:center;margin:28px 0 24px}
+.ble-ring{
+  width:130px;height:130px;border-radius:50%;
+  border:2.5px solid var(--green-mid);
+  display:flex;align-items:center;justify-content:center;
+  animation:bleAnim 1.8s ease-in-out infinite;
+  position:relative;
+}
+.ble-ring.connected{animation:none;border-color:var(--safe-border);border-width:3px}
+@keyframes bleAnim{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.7}}
+.ble-ring::before{
+  content:'';position:absolute;
+  width:160px;height:160px;border-radius:50%;
+  border:1px solid var(--green-mid);opacity:.35;
+  animation:bleAnim 1.8s ease-in-out infinite .3s;
+}
+.ble-ring::after{
+  content:'';position:absolute;
+  width:194px;height:194px;border-radius:50%;
+  border:1px solid var(--green-mid);opacity:.15;
+  animation:bleAnim 1.8s ease-in-out infinite .6s;
+}
+.ble-ring.connected::before,.ble-ring.connected::after{display:none}
+.ble-inner{
+  width:86px;height:86px;border-radius:50%;
+  background:var(--green-light);
+  display:flex;align-items:center;justify-content:center;
+}
+.ble-label{margin-top:18px;font-size:14px;color:var(--text2);text-align:center;line-height:1.55;max-width:240px}
+.ble-connected{
+  display:none;
+  background:var(--safe-bg);border-radius:var(--rl);
+  padding:14px 18px;margin-top:16px;
+  border:1px solid var(--safe-border);width:100%;
+}
+.ble-con-title{font-size:14px;font-weight:700;color:var(--safe-text)}
+.ble-con-sub{font-size:12px;color:var(--safe-text);margin-top:3px;opacity:.8}
+
+/* ── SCAN PROGRESS ── */
+.scan-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--text3);margin-bottom:7px;font-weight:600}
+.prog-bar-wrap{height:10px;background:var(--bg3);border-radius:8px;overflow:hidden;margin-bottom:22px}
+.prog-bar{height:100%;background:linear-gradient(90deg,var(--green),var(--green-mid));border-radius:8px;width:0;transition:width .25s ease}
+.sensor-row{
+  display:flex;align-items:center;gap:12px;
+  padding:14px 0;border-bottom:1px solid var(--border);
+}
+.sensor-chip{
+  width:36px;height:36px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;letter-spacing:.2px;
+}
+.sensor-info{flex:1}
+.sensor-name{font-size:13px;font-weight:600;color:var(--text)}
+.sensor-method{font-size:11px;color:var(--text3);margin-top:2px}
+.sensor-st{font-size:12px;font-weight:700;flex-shrink:0}
+.st-p{color:var(--text3)}.st-c{color:var(--warn-text)}.st-d{color:var(--safe-text)}
+
+/* ── WATER RESULTS ── */
+.led-display{
+  width:100px;height:100px;border-radius:50%;
+  border:7px solid var(--safe-border);
+  background:var(--safe-bg);
+  display:flex;align-items:center;justify-content:center;
+  margin:16px auto 22px;
+}
+.led-check{font-size:36px;color:var(--safe-text);font-weight:700}
+.result-summary{text-align:center;margin-bottom:20px}
+.result-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 0;border-bottom:1px solid var(--border);
+}
+.result-info .r-label{font-size:14px;font-weight:700;color:var(--text)}
+.result-info .r-value{font-size:12px;color:var(--text2);margin-top:2px}
+.badge{font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;letter-spacing:.3px}
+.b-safe{background:var(--safe-bg);color:var(--safe-text);border:1px solid var(--safe-border)}
+.b-warn{background:var(--warn-bg);color:var(--warn-text);border:1px solid var(--warn-border)}
+.b-danger{background:var(--danger-bg);color:var(--danger-text);border:1px solid var(--danger-border)}
+.insight-box{
+  margin-top:16px;padding:14px 16px;
+  background:var(--green-light);border-radius:var(--r);
+  font-size:13px;color:var(--green);line-height:1.6;
+  border:1px solid #B2D9C8;
+}
+
+/* ── SCREENER ── */
+.screener-header{margin-bottom:6px}
+.q-meta{font-size:12px;color:var(--text3);font-weight:600;margin-bottom:8px;letter-spacing:.3px}
+.q-text{font-size:20px;font-weight:700;color:var(--text);line-height:1.35;letter-spacing:-.3px;margin-bottom:10px}
+.q-context{
+  font-size:12px;color:var(--green);margin-bottom:22px;
+  background:var(--green-light);padding:10px 14px;
+  border-radius:var(--r);line-height:1.55;font-weight:500;
+  border:1px solid #B2D9C8;
+}
+.q-options{display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
+.q-opt{
+  padding:16px;border:1.5px solid var(--border);border-radius:var(--rl);
+  font-size:15px;color:var(--text);background:var(--bg);
+  text-align:left;cursor:pointer;font-family:inherit;font-weight:500;
+  transition:all .15s;-webkit-appearance:none;
+}
+.q-opt:active{transform:scale(.98)}
+.q-opt.sel{
+  border-color:var(--green-mid);background:var(--green-light);
+  color:var(--green);font-weight:700;border-width:2px;
+}
+
+/* ── NPS CALCULATING ── */
+.calc-view{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;padding:30px 20px;
+}
+.calc-label{font-size:13px;color:var(--text2);font-weight:600;letter-spacing:.4px;text-transform:uppercase;margin-bottom:8px}
+.calc-title{font-size:19px;font-weight:700;color:var(--text);letter-spacing:-.3px;margin-bottom:6px}
+.calc-sub{font-size:13px;color:var(--text2);margin-bottom:32px;line-height:1.5}
+.nps-counter{
+  font-size:96px;font-weight:800;color:var(--warn-text);
+  line-height:1;letter-spacing:-6px;
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum";
+}
+.nps-denom{font-size:18px;color:var(--text3);font-weight:600;margin-top:4px}
+.calc-msg{
+  margin-top:28px;font-size:13px;color:var(--text2);
+  line-height:1.6;max-width:260px;
+}
+
+/* ── NPS RESULTS ── */
+.nps-hero{
+  background:var(--warn-bg);border-radius:var(--rxl);
+  padding:24px;text-align:center;margin-bottom:22px;
+  border:1.5px solid var(--warn-border);
+}
+.nps-hero-label{font-size:12px;font-weight:700;color:var(--warn-text);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}
+.nps-hero-num{font-size:72px;font-weight:800;color:var(--warn-text);line-height:1;letter-spacing:-4px}
+.nps-hero-name{font-size:15px;font-weight:700;color:var(--warn-text);margin-top:6px;letter-spacing:.3px}
+.nps-hero-hint{font-size:11px;color:var(--warn-text);margin-top:6px;opacity:.7;line-height:1.5}
+.nut-bars{display:flex;flex-direction:column;gap:14px;margin-bottom:22px}
+.nut-item{}
+.nut-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.nut-name{font-size:13px;font-weight:700;color:var(--text)}
+.nut-prot{font-size:11px;color:var(--text3);font-weight:500}
+.nut-status{font-size:11px;font-weight:800;letter-spacing:.3px}
+.ns-low{color:var(--danger-text)}.ns-part{color:var(--warn-text)}.ns-ok{color:var(--safe-text)}
+.nb-track{height:8px;background:var(--bg3);border-radius:8px;overflow:hidden}
+.nb-fill{height:100%;border-radius:8px;transition:width 1s ease .2s}
+.nb-low{background:#E05252}.nb-part{background:#E09020}.nb-ok{background:#2D8E50}
+
+/* ── FOOD PLAN ── */
+.food-cards{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+.food-card{
+  background:var(--bg2);border-radius:var(--rl);
+  padding:15px 16px;border:1px solid var(--border);
+}
+.food-card-head{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.food-chip{
+  width:34px;height:34px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;
+}
+.food-title{font-size:14px;font-weight:700;color:var(--text);flex:1}
+.food-body{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:5px}
+.food-goal{font-size:11px;color:var(--text3);font-style:italic}
+.share-row{
+  background:var(--green-light);border-radius:var(--r);
+  padding:14px 16px;font-size:13px;color:var(--green);
+  line-height:1.55;border:1px solid #B2D9C8;font-weight:500;
+  cursor:pointer;
+}
+
+/* ── FEEDBACK ── */
+.star-track{display:flex;gap:8px;margin-bottom:22px}
+.star-btn{
+  flex:1;aspect-ratio:1;border:1.5px solid var(--border);
+  border-radius:var(--r);background:var(--bg2);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:22px;transition:all .15s;
+  color:var(--text3);
+}
+.star-btn.lit{background:var(--warn-bg);border-color:var(--warn-border);color:#D97706}
+.fb-options{display:flex;flex-direction:column;gap:9px;margin-bottom:22px}
+.fb-opt{
+  padding:14px 15px;border:1.5px solid var(--border);border-radius:var(--r);
+  font-size:14px;color:var(--text);background:var(--bg);
+  text-align:left;cursor:pointer;font-family:inherit;font-weight:500;
+  line-height:1.45;transition:all .15s;-webkit-appearance:none;
+}
+.fb-opt.sel{border-color:var(--green-mid);background:var(--green-light);color:var(--green);font-weight:700}
+
+/* ── THANK YOU ── */
+.ty-view{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;text-align:center;
+  justify-content:center;padding:20px 10px;
+}
+.ty-icon{
+  width:88px;height:88px;border-radius:50%;
+  background:var(--safe-bg);border:2.5px solid var(--safe-border);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 20px;
+}
+.ty-title{font-size:28px;font-weight:800;color:var(--text);letter-spacing:-.5px;margin-bottom:10px}
+.ty-sub{font-size:15px;color:var(--text2);line-height:1.7;margin-bottom:24px;max-width:300px}
+.ty-card{
+  background:var(--green-light);border-radius:var(--rl);
+  padding:20px;width:100%;text-align:left;margin-bottom:22px;
+  border:1px solid #B2D9C8;
+}
+.ty-card-title{font-size:13px;font-weight:800;color:var(--green);letter-spacing:.3px;margin-bottom:9px;text-transform:uppercase}
+.ty-card-body{font-size:14px;color:var(--green);line-height:1.9;font-weight:500}
+.ty-quote{
+  font-size:14px;color:var(--text2);font-style:italic;
+  line-height:1.7;padding:0 16px;max-width:300px;
+}
+
+/* ── INSTALL BANNER ── */
+#install-banner{
+  display:none;
+  background:var(--green);color:#fff;
+  padding:14px 16px;
+  flex-direction:row;align-items:center;gap:12px;
+  border-bottom:1px solid rgba(255,255,255,.15);
+  flex-shrink:0;
+}
+.install-text{flex:1;font-size:13px;font-weight:600;line-height:1.4}
+.install-btn{
+  background:rgba(255,255,255,.18);color:#fff;
+  border:1px solid rgba(255,255,255,.3);border-radius:20px;
+  padding:7px 14px;font-size:12px;font-weight:700;
+  cursor:pointer;font-family:inherit;white-space:nowrap;
+}
+.install-close{
+  background:none;border:none;color:rgba(255,255,255,.6);
+  font-size:20px;cursor:pointer;padding:0 4px;line-height:1;
+}
+</style>
+</head>
+<body>
+
+<div id="shell">
+
+<!-- STATUS BAR -->
+<div id="status-bar">
+  <div class="sb-time" id="sb-time">9:41</div>
+  <div class="sb-icons">
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+      <rect x="0" y="4" width="2.5" height="8" rx="1" fill="white" opacity=".5"/>
+      <rect x="4" y="2.5" width="2.5" height="9.5" rx="1" fill="white" opacity=".7"/>
+      <rect x="8" y="0" width="2.5" height="12" rx="1" fill="white" opacity=".9"/>
+      <rect x="12" y="0" width="2.5" height="12" rx="1" fill="white"/>
+    </svg>
+    <svg width="18" height="12" viewBox="0 0 18 12" fill="none">
+      <path d="M9 2.5C11.5 2.5 13.7 3.5 15.3 5.2L16.8 3.6C14.8 1.5 12 .3 9 .3S3.2 1.5 1.2 3.6L2.7 5.2C4.3 3.5 6.5 2.5 9 2.5z" fill="white" opacity=".4"/>
+      <path d="M9 5.5c1.7 0 3.3.7 4.4 1.8L15 5.8C13.5 4.2 11.3 3.3 9 3.3S4.5 4.2 3 5.8l1.6 1.5C5.7 6.2 7.3 5.5 9 5.5z" fill="white" opacity=".7"/>
+      <path d="M9 8.5c.9 0 1.8.4 2.4 1L12.9 8C11.8 7 10.5 6.5 9 6.5S6.2 7 5.1 8L6.6 9.5C7.2 8.9 8.1 8.5 9 8.5z" fill="white"/>
+      <circle cx="9" cy="11.5" r="1.2" fill="white"/>
+    </svg>
+    <svg width="25" height="12" viewBox="0 0 25 12" fill="none">
+      <rect x=".5" y=".5" width="21" height="11" rx="3" stroke="white" stroke-opacity=".4"/>
+      <rect x="2" y="2" width="17" height="8" rx="1.5" fill="white"/>
+      <rect x="22.5" y="4" width="2" height="4" rx="1" fill="white" opacity=".4"/>
+    </svg>
+  </div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <div class="install-text">Add NutriScan to your home screen to use it anytime</div>
+  <button class="install-btn" id="install-btn">Install</button>
+  <button class="install-close" onclick="document.getElementById('install-banner').style.display='none'">&#215;</button>
+</div>
+
+<!-- SCREEN WRAP -->
+<div id="screen-wrap">
+
+<!-- ─── S1: WELCOME ─── -->
+<div class="screen active" id="s-welcome">
+<div class="screen-inner">
+  <div class="demo-pill">
+    <svg width="7" height="7" viewBox="0 0 7 7"><circle cx="3.5" cy="3.5" r="3.5" fill="currentColor"/></svg>
+    Symposium Demo
+  </div>
+  <div class="logo-lockup">
+    <div class="logo-icon">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+        <path d="M13 3 L13 23 M13 3 L20 10 L13 17 M13 23 L6 16 L13 9" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="logo-name">NutriScan</div>
+  </div>
+  <div class="tagline">The world&#39;s first environmental-dietary risk device</div>
+  <div class="label">Select Language</div>
+  <div class="lang-grid">
+    <button class="lang-btn sel" onclick="selLang(this)">English</button>
+    <button class="lang-btn" onclick="selLang(this)">Espa&#241;ol</button>
+    <button class="lang-btn" onclick="selLang(this)">&#6016;&#6098;&#6040;&#6082;&#6042;</button>
+  </div>
+  <div class="hero-card">
+    <div class="hero-icon-wrap">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+        <circle cx="17" cy="17" r="12" stroke="white" stroke-width="2.5" stroke-dasharray="5 3"/>
+        <circle cx="17" cy="17" r="4" fill="white"/>
+        <path d="M8 17 h3 M23 17 h3 M17 8 v3 M17 23 v3" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="hero-title">"Know your water.<br>Feed your family better."</div>
+    <div class="hero-inst">UMass Lowell &middot; 2026</div>
+  </div>
+  <div class="btn-wrap">
+    <button class="btn btn-primary" onclick="go('s-howitworks')">Get started <span>&#8594;</span></button>
+  </div>
+</div>
+</div>
+
+<!-- ─── S2: HOW IT WORKS ─── -->
+<div class="screen" id="s-howitworks">
+<div class="screen-inner">
+  <div class="prog"><div class="pd on"></div><div class="pd"></div><div class="pd"></div><div class="pd"></div><div class="pd"></div></div>
+  <div class="h1">How NutriScan works</div>
+  <div class="sub">Three steps. Under 10 minutes. Fully personalized.</div>
+  <div class="how-step">
+    <div class="step-num">1</div>
+    <div>
+      <div class="step-title">Connect &amp; test your water</div>
+      <div class="step-desc">Snap a 5 mL tap water vial into the device. Gold-electrode sensors detect lead, arsenic, and nitrates with lab-grade precision.</div>
+    </div>
+  </div>
+  <div class="how-step">
+    <div class="step-num">2</div>
+    <div>
+      <div class="step-title">Answer 5 quick questions</div>
+      <div class="step-desc">Tell us what you eat. We check whether your current diet is protecting you against the specific contaminants in your water.</div>
+    </div>
+  </div>
+  <div class="how-step">
+    <div class="step-num">3</div>
+    <div>
+      <div class="step-title">Get your Protection Score</div>
+      <div class="step-desc">Your Nutritional Protection Score (NPS) shows exactly which foods to prioritize — shareable directly with your dietitian.</div>
+    </div>
+  </div>
+  <div class="btn-wrap">
+    <button class="btn btn-primary" onclick="go('s-connect')">Connect device &#8594;</button>
+    <button class="btn btn-ghost" onclick="go('s-welcome')">&#8592; Back</button>
+  </div>
+</div>
+</div>
+
+<!-- ─── S3: BLE CONNECT ─── -->
+<div class="screen" id="s-connect">
+<div class="screen-inner">
+  <div class="prog"><div class="pd on"></div><div class="pd on"></div><div class="pd"></div><div class="pd"></div><div class="pd"></div></div>
+  <div class="h1">Connecting device</div>
+  <div class="sub" id="ble-sub">Searching for NutriScan via Bluetooth LE&#8230;</div>
+  <div class="ble-wrap">
+    <div class="ble-ring" id="ble-ring">
+      <div class="ble-inner">
+        <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
+          <path d="M21 7v28M21 7l11 11-11 11M21 35l-11-11 11-11" stroke="#0B5E44" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="ble-label" id="ble-lbl">Make sure NutriScan is powered on<br>and within 1 metre of your phone</div>
+    <div class="ble-connected" id="ble-ok">
+      <div class="ble-con-title">NutriScan-7A2F connected &#10003;</div>
+      <div class="ble-con-sub">Battery 87% &middot; Signal: Excellent &middot; Firmware v2.1.4</div>
+    </div>
+  </div>
+  <div class="btn-wrap">
+    <button class="btn btn-primary" id="ble-next" style="display:none" onclick="go('s-scanning')">Begin water scan &#8594;</button>
+    <button class="btn btn-ghost" onclick="go('s-howitworks')">&#8592; Back</button>
+  </div>
+</div>
+</div>
+
+<!-- ─── S4: SCANNING ─── -->
+<div class="screen" id="s-scanning">
+<div class="screen-inner">
+  <div class="prog"><div class="pd on"></div><div class="pd on"></div><div class="pd on"></div><div class="pd"></div><div class="pd"></div></div>
+  <div class="h1">Scanning water</div>
+  <div class="sub">Electrochemical analysis in progress. Keep the device still.</div>
+  <div class="scan-meta"><span>Analysis progress</span><span id="sc-pct" style="font-variant-numeric:tabular-nums">0%</span></div>
+  <div class="prog-bar-wrap"><div class="prog-bar" id="sc-bar"></div></div>
+  <div class="sensor-row">
+    <div class="sensor-chip" style="background:var(--warn-bg);color:var(--warn-text)">Pb</div>
+    <div class="sensor-info">
+      <div class="sensor-name">Lead (Pb&#178;&#8314;)</div>
+      <div class="sensor-method">Anodic stripping voltammetry &middot; 1.6 ppb limit</div>
+    </div>
+    <div class="sensor-st st-p" id="sl">Pending</div>
+  </div>
+  <div class="sensor-row">
+    <div class="sensor-chip" style="background:var(--warn-bg);color:var(--warn-text)">As</div>
+    <div class="sensor-info">
+      <div class="sensor-name">Arsenic (As&#179;&#8314;)</div>
+      <div class="sensor-method">Anodic stripping voltammetry &middot; 8 ppb limit</div>
+    </div>
+    <div class="sensor-st st-p" id="sa">Pending</div>
+  </div>
+  <div class="sensor-row">
+    <div class="sensor-chip" style="background:#EFF6FF;color:#1E40AF;font-size:10px">NO&#8323;</div>
+    <div class="sensor-info">
+      <div class="sensor-name">Nitrates</div>
+      <div class="sensor-method">Colorimetric lateral-flow strip</div>
+    </div>
+    <div class="sensor-st st-p" id="sn">Pending</div>
+  </div>
+  <div style="margin-top:20px;padding:13px 15px;background:var(--bg2);border-radius:var(--r);border:1px solid var(--border)">
+    <div style="font-size:12px;color:var(--text2);line-height:1.7">All readings calibrated to EPA Revised Lead &amp; Copper Rule (2024) action levels. Results sync to your phone in real time via Bluetooth LE.</div>
+  </div>
+</div>
+</div>
+
+<!-- ─── S5: WATER RESULTS ─── -->
+<div class="screen" id="s-water-results">
+<div class="screen-inner">
+  <div class="prog"><div class="pd on"></div><div class="pd on"></div><div class="pd on"></div><div class="pd on"></div><div class="pd"></div></div>
+  <div class="h1">Water results</div>
+  <div class="result-summary">
+    <div class="led-display"><div class="led-check">&#10003;</div></div>
+    <div style="font-size:17px;font-weight:700;color:var(--safe-text)">All contaminants within safe range</div>
+    <div style="font-size:13px;color:var(--text2);margin-top:4px">Below EPA action levels &middot; Tested today</div>
+  </div>
+  <div class="result-row">
+    <div class="result-info">
+      <div class="r-label">Lead (Pb&#178;&#8314;)</div>
+      <div class="r-value">8.2 ppb &middot; EPA action level: 10 ppb</div>
+    </div>
+    <div class="badge b-safe">SAFE</div>
+  </div>
+  <div class="result-row">
+    <div class="result-info">
+      <div class="r-label">Arsenic (As&#179;&#8314;)</div>
+      <div class="r-value">7.0 ppb &middot; EPA action level: 10 ppb</div>
+    </div>
+    <div class="badge b-safe">SAFE</div>
+  </div>
+  <div class="result-row">
+    <div class="result-info">
+      <div class="r-label">Nitrates</div>
+      <div class="r-value">6 mg/L &middot; EPA action level: 10 mg/L</div>
+    </div>
+    <div class="badge b-safe">SAFE</div>
+  </div>
+  <div class="insight-box">Even with safe water, your diet may not be providing enough biological protection. Let&#39;s check your nutritional defences.</div>
+  <div class="btn-wrap">
+    <button class="btn btn-primary" onclick="go('s-q1')">Check my diet &#8594;</button>
+  </div>
+</div>
+</div>
+
+<!-- ─── S6–S10: SCREENER ─── -->
+<div class="screen" id="s-q1">
+<div class="screen-inner">
+  <div style="font-size:12px;color:var(--text3);font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:18px">Dietary screener &middot; 5 questions</div>
+  <div class="q-meta">Question 1 of 5</div>
+  <div class="q-text">How often do you eat dairy — milk, yogurt, or cheese?</div>
+  <div class="q-context">&#128737;&ensp;Calcium directly blocks lead absorption in the gut and protects bone mineral density</div>
+  <div class="q-options">
+    <button class="q-opt" onclick="pickQ('q1',0,this)">Every day</button>
+    <button class="q-opt" onclick="pickQ('q1',1,this)">A few times a week</button>
+    <button class="q-opt" onclick="pickQ('q1',2,this)">Rarely &mdash; once a week or less</button>
+    <button class="q-opt" onclick="pickQ('q1',3,this)">Almost never</button>
+  </div>
+  <div class="btn-wrap"><button class="btn btn-primary" id="q1-next" style="display:none" onclick="go('s-q2')">Next &#8594;</button></div>
+</div>
+</div>
+
+<div class="screen" id="s-q2">
+<div class="screen-inner">
+  <div style="font-size:12px;color:var(--text3);font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:18px">Dietary screener &middot; 5 questions</div>
+  <div class="q-meta">Question 2 of 5</div>
+  <div class="q-text">How often do you eat meat, beans, lentils, or fortified cereal?</div>
+  <div class="q-context">&#128737;&ensp;Iron deficiency can triple lead absorption through shared DMT-1 transporter mechanisms</div>
+  <div class="q-options">
+    <button class="q-opt" onclick="pickQ('q2',0,this)">Every day</button>
+    <button class="q-opt" onclick="pickQ('q2',1,this)">A few times a week</button>
+    <button class="q-opt" onclick="pickQ('q2',2,this)">Rarely &mdash; once a week or less</button>
+    <button class="q-opt" onclick="pickQ('q2',3,this)">Almost never</button>
+  </div>
+  <div class="btn-wrap"><button class="btn btn-primary" id="q2-next" style="display:none" onclick="go('s-q3')">Next &#8594;</button></div>
+</div>
+</div>
+
+<div class="screen" id="s-q3">
+<div class="screen-inner">
+  <div style="font-size:12px;color:var(--text3);font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:18px">Dietary screener &middot; 5 questions</div>
+  <div class="q-meta">Question 3 of 5</div>
+  <div class="q-text">How often do you eat citrus, bell peppers, or berries?</div>
+  <div class="q-context">&#128737;&ensp;Vitamin C boosts iron absorption and may competitively reduce lead uptake in bone tissue</div>
+  <div class="q-options">
+    <button class="q-opt" onclick="pickQ('q3',0,this)">Every day</button>
+    <button class="q-opt" onclick="pickQ('q3',1,this)">A few times a week</button>
+    <button class="q-opt" onclick="pickQ('q3',2,this)">Rarely &mdash; once a week or less</button>
+    <button class="q-opt" onclick="pickQ('q3',3,this)">Almost never</button>
+  </div>
+  <div class="btn-wrap"><button class="btn btn-primary" id="q3-next" style="display:none" onclick="go('s-q4')">Next &#8594;</button></div>
+</div>
+</div>
+
+<div class="screen" id="s-q4">
+<div class="screen-inner">
+  <div style="font-size:12px;color:var(--text3);font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:18px">Dietary screener &middot; 5 questions</div>
+  <div class="q-meta">Question 4 of 5</div>
+  <div class="q-text">How often do you eat seafood, pumpkin seeds, or legumes?</div>
+  <div class="q-context">&#128737;&ensp;Zinc competes directly with arsenic for intestinal absorption &mdash; higher zinc intake means less arsenic gets through</div>
+  <div class="q-options">
+    <button class="q-opt" onclick="pickQ('q4',0,this)">Every day</button>
+    <button class="q-opt" onclick="pickQ('q4',1,this)">A few times a week</button>
+    <button class="q-opt" onclick="pickQ('q4',2,this)">Rarely &mdash; once a week or less</button>
+    <button class="q-opt" onclick="pickQ('q4',3,this)">Almost never</button>
+  </div>
+  <div class="btn-wrap"><button class="btn btn-primary" id="q4-next" style="display:none" onclick="go('s-q5')">Next &#8594;</button></div>
+</div>
+</div>
+
+<div class="screen" id="s-q5">
+<div class="screen-inner">
+  <div style="font-size:12px;color:var(--text3);font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:18px">Dietary screener &middot; 5 questions</div>
+  <div class="q-meta">Question 5 of 5 &mdash; last one!</div>
+  <div class="q-text">How often do you eat whole grains, vegetables, or beans?</div>
+  <div class="q-context">&#128737;&ensp;Dietary fiber supports gut microbiome resilience against metabolic disruption from PFAS and nitrates</div>
+  <div class="q-options">
+    <button class="q-opt" onclick="pickQ('q5',0,this)">Every day</button>
+    <button class="q-opt" onclick="pickQ('q5',1,this)">A few times a week</button>
+    <button class="q-opt" onclick="pickQ('q5',2,this)">Rarely &mdash; once a week or less</button>
+    <button class="q-opt" onclick="pickQ('q5',3,this)">Almost never</button>
+  </div>
+  <div class="btn-wrap"><button class="btn btn-primary" id="q5-next" style="display:none" onclick="calcNPS()">Calculate my score &#8594;</button></div>
+</div>
+</div>
+
+<!-- ─── S11: CALCULATING ─── -->
+<div class="screen" id="s-calculating">
+<div class="screen-inner" style="justify-content:center">
+  <div class="calc-view">
+    <div class="calc-label">Nutritional Protection Score</div>
+    <div class="calc-title">Calculating your NPS&#8230;</div>
+    <div class="calc-sub">Weighing your diet against your specific<br>water contaminant results</div>
+    <div class="nps-counter" id="nps-ct">0</div>
+    <div class="nps-denom">/100</div>
+    <div class="calc-msg" id="calc-msg">Analyzing calcium intake vs. lead exposure&#8230;</div>
+  </div>
+</div>
+</div>
+
+<!-- ─── S12: NPS RESULTS ─── -->
+<div class="screen" id="s-nps-results">
+<div class="screen-inner">
+  <div class="h1">Your Protection Score</div>
+  <div class="nps-hero">
+    <div class="nps-hero-label">Nutritional Protection Score</div>
+    <div class="nps-hero-num">61</div>
+    <div class="nps-hero-name">MODERATE PROTECTION</div>
+    <div class="nps-hero-hint">Score 70+ = adequate &middot; 50&ndash;69 = moderate &middot; below 50 = insufficient</div>
+  </div>
+  <div class="nut-bars">
+    <div class="nut-item">
+      <div class="nut-head"><span class="nut-name">Calcium</span><span class="nut-prot">&#8592; lead protection</span><span class="nut-status ns-low">LOW &mdash; Priority</span></div>
+      <div class="nb-track"><div class="nb-fill nb-low" style="width:28%"></div></div>
+    </div>
+    <div class="nut-item">
+      <div class="nut-head"><span class="nut-name">Iron</span><span class="nut-prot">&#8592; lead &amp; arsenic</span><span class="nut-status ns-part">PARTIAL</span></div>
+      <div class="nb-track"><div class="nb-fill nb-part" style="width:55%"></div></div>
+    </div>
+    <div class="nut-item">
+      <div class="nut-head"><span class="nut-name">Vitamin C</span><span class="nut-prot">&#8592; lead uptake</span><span class="nut-status ns-ok">ADEQUATE</span></div>
+      <div class="nb-track"><div class="nb-fill nb-ok" style="width:82%"></div></div>
+    </div>
+    <div class="nut-item">
+      <div class="nut-head"><span class="nut-name">Zinc</span><span class="nut-prot">&#8592; arsenic</span><span class="nut-status ns-ok">ADEQUATE</span></div>
+      <div class="nb-track"><div class="nb-fill nb-ok" style="width:74%"></div></div>
+    </div>
+    <div class="nut-item">
+      <div class="nut-head"><span class="nut-name">Fiber</span><span class="nut-prot">&#8592; PFAS &amp; nitrates</span><span class="nut-status ns-part">PARTIAL</span></div>
+      <div class="nb-track"><div class="nb-fill nb-part" style="width:52%"></div></div>
+    </div>
+  </div>
+  <div class="btn-wrap">
+    <button class="btn btn-primary" onclick="go('s-recommendations')">See my food plan &#8594;</button>
+  </div>
+</div>
+</div>
+
+<!-- ─── S13: FOOD PLAN ─── -->
+<div class="screen" id="s-recommendations">
+<div class="screen-inner">
+  <div class="h1">Your food plan</div>
+  <div class="sub">Personalised to your water results + NPS. Available at Market Basket &amp; local stores in Lowell.</div>
+  <div class="food-cards">
+    <div class="food-card" style="border-left:4px solid #E05252">
+      <div class="food-card-head">
+        <div class="food-chip" style="background:var(--danger-bg);color:var(--danger-text)">Ca</div>
+        <div class="food-title">Calcium &mdash; Priority 1</div>
+        <div class="badge b-danger">Urgent</div>
+      </div>
+      <div class="food-body">Milk, yogurt, cheese, canned sardines, fortified soy/oat milk, tofu, bok choy, kale</div>
+      <div class="food-goal">Goal: &#8805;1,000 mg/day &middot; Reduces lead absorption in gut &amp; bone</div>
+    </div>
+    <div class="food-card" style="border-left:4px solid #E09020">
+      <div class="food-card-head">
+        <div class="food-chip" style="background:var(--warn-bg);color:var(--warn-text)">Fe</div>
+        <div class="food-title">Iron &mdash; Priority 2</div>
+        <div class="badge b-warn">Increase</div>
+      </div>
+      <div class="food-body">Beans, lentils, lean red meat, spinach with lemon juice, fortified breakfast cereal</div>
+      <div class="food-goal">Goal: &#8805;8&ndash;18 mg/day &middot; Low iron can triple lead absorption via DMT-1</div>
+    </div>
+    <div class="food-card" style="border-left:4px solid #E09020">
+      <div class="food-card-head">
+        <div class="food-chip" style="background:var(--warn-bg);color:var(--warn-text)">Fb</div>
+        <div class="food-title">Fiber &mdash; Priority 3</div>
+        <div class="badge b-warn">Increase</div>
+      </div>
+      <div class="food-body">Whole grain bread, oats, broccoli, apples, black beans, chickpeas</div>
+      <div class="food-goal">Goal: &#8805;25&ndash;38 g/day &middot; Gut microbiome protection against nitrates &amp; PFAS</div>
+    </div>
+  </div>
+  <div class="share-row">
+    &#128100;&ensp;<strong>One-tap share</strong> &mdash; Send this report to your dietitian at LCHC &#8594;
+  </div>
+  <div class="btn-wrap">
+    <button class="btn btn-primary" style="margin-top:16px" onclick="go('s-feedback')">Leave feedback &#8594;</button>
+  </div>
+</div>
+</div>
+
+<!-- ─── S14: FEEDBACK ─── -->
+<div class="screen" id="s-feedback">
+<div class="screen-inner">
+  <div class="h1">Your feedback</div>
+  <div class="sub">Help us improve NutriScan for the community. Takes 30 seconds.</div>
+  <div class="label">How useful was this demo?</div>
+  <div class="star-track">
+    <div class="star-btn" onclick="doStar(1)" id="st1">&#9733;</div>
+    <div class="star-btn" onclick="doStar(2)" id="st2">&#9733;</div>
+    <div class="star-btn" onclick="doStar(3)" id="st3">&#9733;</div>
+    <div class="star-btn" onclick="doStar(4)" id="st4">&#9733;</div>
+    <div class="star-btn" onclick="doStar(5)" id="st5">&#9733;</div>
+  </div>
+  <div class="label">What stood out most?</div>
+  <div class="fb-options">
+    <button class="fb-opt" onclick="pickFB(this)">Connecting water quality to diet &mdash; I&#39;d never thought of this link before</button>
+    <button class="fb-opt" onclick="pickFB(this)">The Nutritional Protection Score is a brilliant concept</button>
+    <button class="fb-opt" onclick="pickFB(this)">I would use this for my family at home</button>
+    <button class="fb-opt" onclick="pickFB(this)">This should be standard in every clinic</button>
+    <button class="fb-opt" onclick="pickFB(this)">The food recommendations are practical and locally relevant</button>
+  </div>
+  <div class="btn-wrap">
+    <button class="btn btn-primary" onclick="submitFB()">Submit feedback &#8594;</button>
+  </div>
+</div>
+</div>
+
+<!-- ─── S15: THANK YOU ─── -->
+<div class="screen" id="s-thankyou">
+<div class="screen-inner" style="justify-content:center">
+  <div class="ty-view">
+    <div class="ty-icon">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+        <path d="M8 18 L15 25 L28 11" stroke="#1E6B35" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="ty-title">Thank you!</div>
+    <div class="ty-sub">Your feedback helps bring NutriScan to every household and clinic in Lowell and beyond.</div>
+    <div class="ty-card">
+      <div class="ty-card-title">About NutriScan</div>
+      <div class="ty-card-body">
+        Inventor: Dhanasree Kasala, MPH/DI<br>
+        UMass Lowell<br>
+        Lowell, Massachusetts &middot; 2026
+      </div>
+    </div>
+    <div class="ty-quote">"The device that knows what is in your water and what should be on your plate."</div>
+    <div class="btn-wrap" style="width:100%;margin-top:28px">
+      <button class="btn btn-primary" onclick="restart()">Start over &#8594;</button>
+    </div>
+  </div>
+</div>
+</div>
+
+</div><!-- /screen-wrap -->
+</div><!-- /shell -->
+
+<script>
+// ── SCREEN NAVIGATION ──
+var cur = 's-welcome';
+
+function go(id) {
+  var prev = document.getElementById(cur);
+  var next = document.getElementById(id);
+  prev.classList.add('exit');
+  setTimeout(function(){ prev.classList.remove('active','exit'); }, 320);
+  next.classList.add('active');
+  next.scrollTop = 0;
+  cur = id;
+  if (id === 's-connect') initBLE();
+  if (id === 's-scanning') initScan();
+}
+
+function restart() {
+  // Reset all screens cleanly
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active','exit'); });
+  document.getElementById('s-welcome').classList.add('active');
+  cur = 's-welcome';
+  // Reset sensor states
+  resetScan();
+}
+
+// ── LANGUAGE ──
+function selLang(el) {
+  document.querySelectorAll('.lang-btn').forEach(function(b){ b.classList.remove('sel'); });
+  el.classList.add('sel');
+}
+
+// ── BLE CONNECT ──
+function initBLE() {
+  var ring = document.getElementById('ble-ring');
+  var sub = document.getElementById('ble-sub');
+  var lbl = document.getElementById('ble-lbl');
+  var ok = document.getElementById('ble-ok');
+  var next = document.getElementById('ble-next');
+  // Reset
+  ring.classList.remove('connected');
+  ok.style.display = 'none';
+  next.style.display = 'none';
+  sub.textContent = 'Searching for NutriScan via Bluetooth LE\u2026';
+  lbl.textContent = 'Make sure NutriScan is powered on\nand within 1 metre of your phone';
+  setTimeout(function() {
+    ring.classList.add('connected');
+    sub.textContent = 'NutriScan-7A2F found and connected!';
+    lbl.textContent = 'Water sample ready. Snap in your 5\u202fmL vial and press TEST.';
+    ok.style.display = 'block';
+    next.style.display = 'flex';
+  }, 2600);
+}
+
+// ── SCAN ──
+var scanTimer = null;
+
+function resetScan() {
+  if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+  var bar = document.getElementById('sc-bar');
+  if (bar) bar.style.width = '0%';
+  var pct = document.getElementById('sc-pct');
+  if (pct) pct.textContent = '0%';
+  ['sl','sa','sn'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) { el.textContent = 'Pending'; el.className = 'sensor-st st-p'; }
+  });
+}
+
+function initScan() {
+  resetScan();
+  var pct = 0;
+  var bar = document.getElementById('sc-bar');
+  var pEl = document.getElementById('sc-pct');
+  var sl = document.getElementById('sl');
+  var sa = document.getElementById('sa');
+  var sn = document.getElementById('sn');
+  sl.textContent = 'Scanning\u2026'; sl.className = 'sensor-st st-c';
+
+  scanTimer = setInterval(function() {
+    pct += 2;
+    bar.style.width = pct + '%';
+    pEl.textContent = pct + '%';
+    if (pct === 34) {
+      sl.textContent = '8.2\u202fppb \u2713'; sl.className = 'sensor-st st-d';
+      sa.textContent = 'Scanning\u2026'; sa.className = 'sensor-st st-c';
+    }
+    if (pct === 66) {
+      sa.textContent = '7.0\u202fppb \u2713'; sa.className = 'sensor-st st-d';
+      sn.textContent = 'Scanning\u2026'; sn.className = 'sensor-st st-c';
+    }
+    if (pct >= 100) {
+      clearInterval(scanTimer); scanTimer = null;
+      sn.textContent = '6\u202fmg/L \u2713'; sn.className = 'sensor-st st-d';
+      setTimeout(function(){ go('s-water-results'); }, 900);
+    }
+  }, 65);
+}
+
+// ── DIETARY SCREENER ──
+function pickQ(q, score, el) {
+  el.closest('.screen').querySelectorAll('.q-opt').forEach(function(o){ o.classList.remove('sel'); });
+  el.classList.add('sel');
+  var btn = document.getElementById(q + '-next');
+  btn.style.display = 'flex';
+}
+
+// ── NPS CALCULATION ──
+function calcNPS() {
+  go('s-calculating');
+  var msgs = [
+    'Analyzing calcium intake vs. lead exposure\u2026',
+    'Weighing iron levels against lead absorption risk\u2026',
+    'Checking vitamin C \u2014 iron absorption synergy\u2026',
+    'Scoring zinc adequacy vs. arsenic exposure\u2026',
+    'Calculating fiber and gut microbiome resilience\u2026',
+    'Finalizing your Nutritional Protection Score\u2026'
+  ];
+  var n = 0, mi = 0, target = 61;
+  var ct = document.getElementById('nps-ct');
+  var mg = document.getElementById('calc-msg');
+
+  var t = setInterval(function() {
+    n++;
+    ct.textContent = Math.min(Math.round(n * (target / 80)), target);
+    if (n % 13 === 0 && mi < msgs.length - 1) { mi++; mg.textContent = msgs[mi]; }
+    if (n >= 80) {
+      clearInterval(t);
+      setTimeout(function(){ go('s-nps-results'); }, 800);
+    }
+  }, 38);
+}
+
+// ── FEEDBACK ──
+var starRating = 0, fbChoice = '';
+
+function doStar(n) {
+  starRating = n;
+  for (var i = 1; i <= 5; i++) {
+    document.getElementById('st' + i).className = i <= n ? 'star-btn lit' : 'star-btn';
+  }
+}
+
+function pickFB(el) {
+  document.querySelectorAll('.fb-opt').forEach(function(o){ o.classList.remove('sel'); });
+  el.classList.add('sel');
+  fbChoice = el.textContent.trim();
+}
+
+function submitFB() {
+  try {
+    var data = { stars: starRating, comment: fbChoice, ts: new Date().toISOString() };
+    localStorage.setItem('ns_fb_' + Date.now(), JSON.stringify(data));
+  } catch(e) {}
+  go('s-thankyou');
+}
+
+// ── CLOCK ──
+function tick() {
+  var d = new Date();
+  var h = d.getHours(), m = d.getMinutes();
+  var ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  document.getElementById('sb-time').textContent = h + ':' + (m < 10 ? '0' + m : m) + '\u202f' + ampm;
+}
+tick();
+setInterval(tick, 10000);
+
+// ── PWA INSTALL PROMPT ──
+var deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').style.display = 'flex';
+});
+
+document.getElementById('install-btn').addEventListener('click', function() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function() {
+      deferredPrompt = null;
+      document.getElementById('install-banner').style.display = 'none';
+    });
+  }
+});
+
+window.addEventListener('appinstalled', function() {
+  document.getElementById('install-banner').style.display = 'none';
+});
+
+// ── SERVICE WORKER (offline support) ──
+if ('serviceWorker' in navigator) {
+  var swCode = [
+    'var CACHE="nutriscan-v1";',
+    'self.addEventListener("install",function(e){self.skipWaiting();});',
+    'self.addEventListener("activate",function(e){e.waitUntil(clients.claim());});',
+    'self.addEventListener("fetch",function(e){',
+    '  e.respondWith(caches.match(e.request).then(function(r){',
+    '    return r||fetch(e.request).then(function(res){',
+    '      var clone=res.clone();',
+    '      caches.open(CACHE).then(function(c){c.put(e.request,clone);});',
+    '      return res;',
+    '    });',
+    '  }));',
+    '});'
+  ].join('\n');
+  try {
+    var blob = new Blob([swCode], {type:'text/javascript'});
+    var swURL = URL.createObjectURL(blob);
+    navigator.serviceWorker.register(swURL).catch(function(){});
+  } catch(e) {}
+}
+</script>
+</body>
+</html>
